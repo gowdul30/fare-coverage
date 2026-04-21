@@ -1,0 +1,1337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shuttle Orchestrator — Live Command Center</title>
+    <meta name="description" content="Real-time monitoring dashboard for the Hyper-Local Last-Mile Shuttle Orchestrator">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        /* ═══════════════════════════════════════════════════════════════
+           DESIGN SYSTEM
+           ═══════════════════════════════════════════════════════════════ */
+        :root {
+            --bg-primary: #0a0a0f;
+            --bg-secondary: #12121a;
+            --bg-card: #16161f;
+            --bg-card-hover: #1c1c28;
+            --bg-elevated: #1e1e2a;
+            --border: #2a2a3a;
+            --border-glow: #3a3a5a;
+            --text-primary: #e8e8f0;
+            --text-secondary: #8888a8;
+            --text-muted: #5a5a78;
+            --accent-violet: #7c3aed;
+            --accent-violet-glow: rgba(124, 58, 237, 0.3);
+            --accent-emerald: #10b981;
+            --accent-emerald-glow: rgba(16, 185, 129, 0.25);
+            --accent-amber: #f59e0b;
+            --accent-amber-glow: rgba(245, 158, 11, 0.25);
+            --accent-rose: #f43f5e;
+            --accent-rose-glow: rgba(244, 63, 94, 0.25);
+            --accent-cyan: #06b6d4;
+            --accent-cyan-glow: rgba(6, 182, 212, 0.25);
+            --accent-blue: #3b82f6;
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --radius-lg: 16px;
+            --radius-xl: 20px;
+            --shadow-glow: 0 0 40px rgba(124, 58, 237, 0.08);
+            --glass-bg: rgba(22, 22, 31, 0.85);
+            --glass-border: rgba(255, 255, 255, 0.06);
+            --transition: 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Animated background grid */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background:
+                radial-gradient(ellipse at 20% 20%, rgba(124, 58, 237, 0.06) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 80%, rgba(16, 185, 129, 0.04) 0%, transparent 50%),
+                radial-gradient(ellipse at 60% 30%, rgba(6, 182, 212, 0.03) 0%, transparent 40%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Grid lines overlay */
+        body::after {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(255,255,255,0.015) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.015) 1px, transparent 1px);
+            background-size: 60px 60px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* ═══════════════════════════════════════════════════════════════
+           HEADER
+           ═══════════════════════════════════════════════════════════════ */
+        header {
+            position: relative;
+            z-index: 10;
+            padding: 20px 32px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border);
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+        }
+
+        .logo-section {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .logo-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: var(--radius-md);
+            background: linear-gradient(135deg, var(--accent-violet), var(--accent-cyan));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            box-shadow: 0 0 20px var(--accent-violet-glow);
+        }
+
+        .logo-text h1 {
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            background: linear-gradient(135deg, #e8e8f0, #a8a8c8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .logo-text span {
+            font-size: 11px;
+            color: var(--text-muted);
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+
+        .header-status {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .status-badge {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 14px;
+            border-radius: 100px;
+            font-size: 12px;
+            font-weight: 600;
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+            color: var(--accent-emerald);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--accent-emerald);
+            animation: pulse-dot 2s infinite;
+        }
+
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4); }
+            50% { opacity: 0.8; box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+        }
+
+        .ws-status {
+            font-size: 12px;
+            color: var(--text-muted);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* ═══════════════════════════════════════════════════════════════
+           MAIN LAYOUT
+           ═══════════════════════════════════════════════════════════════ */
+        .dashboard {
+            position: relative;
+            z-index: 1;
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr 1fr;
+            grid-template-rows: auto auto 1fr;
+            gap: 16px;
+            padding: 20px 32px 32px;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        /* ═══════════════════════════════════════════════════════════════
+           METRIC CARDS (Top Row)
+           ═══════════════════════════════════════════════════════════════ */
+        .metric-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 20px 24px;
+            position: relative;
+            overflow: hidden;
+            transition: var(--transition);
+        }
+
+        .metric-card:hover {
+            border-color: var(--border-glow);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-glow);
+        }
+
+        .metric-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            border-radius: 3px 3px 0 0;
+        }
+
+        .metric-card.violet::before { background: linear-gradient(90deg, var(--accent-violet), var(--accent-cyan)); }
+        .metric-card.emerald::before { background: linear-gradient(90deg, var(--accent-emerald), #34d399); }
+        .metric-card.amber::before { background: linear-gradient(90deg, var(--accent-amber), #fbbf24); }
+        .metric-card.rose::before { background: linear-gradient(90deg, var(--accent-rose), #fb7185); }
+
+        .metric-label {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 8px;
+        }
+
+        .metric-value {
+            font-size: 36px;
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            line-height: 1;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .metric-card.violet .metric-value { color: var(--accent-violet); }
+        .metric-card.emerald .metric-value { color: var(--accent-emerald); }
+        .metric-card.amber .metric-value { color: var(--accent-amber); }
+        .metric-card.rose .metric-value { color: var(--accent-rose); }
+
+        .metric-sub {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-top: 6px;
+        }
+
+        /* ═══════════════════════════════════════════════════════════════
+           PANELS
+           ═══════════════════════════════════════════════════════════════ */
+        .panel {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .panel-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--bg-elevated);
+        }
+
+        .panel-title {
+            font-size: 13px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .panel-title .icon {
+            font-size: 16px;
+        }
+
+        .panel-count {
+            font-size: 11px;
+            font-weight: 600;
+            padding: 2px 8px;
+            border-radius: 100px;
+            background: rgba(124, 58, 237, 0.15);
+            color: var(--accent-violet);
+        }
+
+        .panel-body {
+            padding: 12px;
+            flex: 1;
+            overflow-y: auto;
+            max-height: 500px;
+        }
+
+        .panel-body::-webkit-scrollbar { width: 4px; }
+        .panel-body::-webkit-scrollbar-track { background: transparent; }
+        .panel-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+        /* ═══════════════════════════════════════════════════════════════
+           CLUSTER CARDS
+           ═══════════════════════════════════════════════════════════════ */
+        .cluster-list {
+            grid-column: 1 / 3;
+            grid-row: 2 / 4;
+        }
+
+        .cluster-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 16px;
+            margin-bottom: 8px;
+            transition: var(--transition);
+            animation: slideIn 0.4s ease-out;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .cluster-card:hover {
+            border-color: var(--border-glow);
+            background: var(--bg-card-hover);
+        }
+
+        .cluster-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+
+        .cluster-id {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--accent-cyan);
+        }
+
+        .cluster-status {
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            padding: 3px 10px;
+            border-radius: 100px;
+        }
+
+        .cluster-status.FORMING {
+            background: rgba(124, 58, 237, 0.15);
+            color: var(--accent-violet);
+            border: 1px solid rgba(124, 58, 237, 0.3);
+        }
+
+        .cluster-status.DRIVER_PINGED {
+            background: rgba(245, 158, 11, 0.15);
+            color: var(--accent-amber);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+            animation: pulse-badge 1.5s infinite;
+        }
+
+        @keyframes pulse-badge {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.3); }
+            50% { box-shadow: 0 0 0 6px rgba(245, 158, 11, 0); }
+        }
+
+        .cluster-status.DISPATCHING {
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--accent-emerald);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+
+        .cluster-status.COMPLETE {
+            background: rgba(16, 185, 129, 0.08);
+            color: rgba(16, 185, 129, 0.6);
+            border: 1px solid rgba(16, 185, 129, 0.15);
+        }
+
+        .cluster-status.SOLO_PIVOT, .cluster-status.EXPIRED {
+            background: rgba(244, 63, 94, 0.1);
+            color: var(--accent-rose);
+            border: 1px solid rgba(244, 63, 94, 0.2);
+        }
+
+        .cluster-mid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .cluster-stat {
+            text-align: center;
+        }
+
+        .cluster-stat-label {
+            font-size: 10px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            margin-bottom: 4px;
+        }
+
+        .cluster-stat-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        /* Headcount gauge */
+        .headcount-gauge {
+            display: flex;
+            gap: 4px;
+            justify-content: center;
+            margin-top: 4px;
+        }
+
+        .gauge-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--border);
+            transition: var(--transition);
+        }
+
+        .gauge-dot.filled {
+            background: var(--accent-violet);
+            box-shadow: 0 0 8px var(--accent-violet-glow);
+        }
+
+        /* Timer bar */
+        .timer-bar-container {
+            height: 4px;
+            background: var(--border);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+
+        .timer-bar {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 1s linear;
+        }
+
+        .timer-bar.accumulation {
+            background: linear-gradient(90deg, var(--accent-violet), var(--accent-cyan));
+        }
+
+        .timer-bar.driver-prep {
+            background: linear-gradient(90deg, var(--accent-amber), var(--accent-rose));
+            animation: timer-pulse 0.8s infinite;
+        }
+
+        @keyframes timer-pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+
+        /* Fare display */
+        .fare-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid var(--border);
+        }
+
+        .fare-person {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .fare-person strong {
+            color: var(--accent-emerald);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .fare-driver {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .fare-driver strong {
+            color: var(--accent-amber);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .savings-badge {
+            font-size: 10px;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 100px;
+            background: rgba(16, 185, 129, 0.12);
+            color: var(--accent-emerald);
+        }
+
+        /* ═══════════════════════════════════════════════════════════════
+           EVENT LOG
+           ═══════════════════════════════════════════════════════════════ */
+        .event-log {
+            grid-column: 3 / 5;
+            grid-row: 2 / 3;
+        }
+
+        .event-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: var(--radius-sm);
+            margin-bottom: 4px;
+            transition: var(--transition);
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateX(10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .event-item:hover {
+            background: var(--bg-secondary);
+        }
+
+        .event-icon {
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            flex-shrink: 0;
+        }
+
+        .event-icon.dispatch { background: rgba(16, 185, 129, 0.15); }
+        .event-icon.join { background: rgba(124, 58, 237, 0.15); }
+        .event-icon.new { background: rgba(6, 182, 212, 0.15); }
+        .event-icon.solo { background: rgba(244, 63, 94, 0.15); }
+        .event-icon.ping { background: rgba(245, 158, 11, 0.15); }
+
+        .event-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .event-text {
+            font-size: 12px;
+            color: var(--text-primary);
+            line-height: 1.4;
+        }
+
+        .event-time {
+            font-size: 10px;
+            color: var(--text-muted);
+            font-family: 'JetBrains Mono', monospace;
+            margin-top: 2px;
+        }
+
+        /* ═══════════════════════════════════════════════════════════════
+           FARE MATRIX & DEMAND
+           ═══════════════════════════════════════════════════════════════ */
+        .fare-panel {
+            grid-column: 3 / 4;
+            grid-row: 3 / 4;
+        }
+
+        .demand-panel {
+            grid-column: 4 / 5;
+            grid-row: 3 / 4;
+        }
+
+        .fare-matrix-row {
+            display: grid;
+            grid-template-columns: 50px 1fr 1fr 1fr;
+            gap: 8px;
+            padding: 10px 12px;
+            border-radius: var(--radius-sm);
+            margin-bottom: 4px;
+            align-items: center;
+            font-size: 12px;
+        }
+
+        .fare-matrix-row.header {
+            color: var(--text-muted);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            font-size: 10px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 12px;
+        }
+
+        .fare-matrix-row:not(.header):hover {
+            background: var(--bg-secondary);
+        }
+
+        .fare-count {
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 700;
+            color: var(--accent-violet);
+        }
+
+        .fare-pp {
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--accent-emerald);
+            font-weight: 600;
+        }
+
+        .fare-dt {
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--accent-amber);
+            font-weight: 600;
+        }
+
+        .fare-save {
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--accent-cyan);
+            font-weight: 600;
+        }
+
+        .demand-hub {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 16px;
+            border-radius: var(--radius-md);
+            background: var(--bg-secondary);
+            margin-bottom: 8px;
+            border: 1px solid var(--border);
+        }
+
+        .hub-name {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .hub-count {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        .hub-mode {
+            font-size: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            margin-top: 4px;
+        }
+
+        .hub-mode.pooling {
+            color: var(--accent-emerald);
+        }
+
+        .hub-mode.solo {
+            color: var(--accent-rose);
+        }
+
+        /* ═══════════════════════════════════════════════════════════════
+           CONTROLS
+           ═══════════════════════════════════════════════════════════════ */
+        .controls {
+            grid-column: 1 / 5;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            background: var(--bg-card);
+            color: var(--text-primary);
+            font-family: 'Inter', sans-serif;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn:hover {
+            background: var(--bg-card-hover);
+            border-color: var(--border-glow);
+            transform: translateY(-1px);
+        }
+
+        .btn.primary {
+            background: linear-gradient(135deg, var(--accent-violet), #6d28d9);
+            border-color: var(--accent-violet);
+            color: white;
+        }
+
+        .btn.primary:hover {
+            box-shadow: 0 0 20px var(--accent-violet-glow);
+        }
+
+        .btn.danger {
+            border-color: rgba(244, 63, 94, 0.3);
+            color: var(--accent-rose);
+        }
+
+        .btn.success {
+            border-color: rgba(16, 185, 129, 0.3);
+            color: var(--accent-emerald);
+        }
+
+        /* ═══════════════════════════════════════════════════════════════
+           EMPTY STATE
+           ═══════════════════════════════════════════════════════════════ */
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-muted);
+        }
+
+        .empty-state .icon {
+            font-size: 40px;
+            margin-bottom: 12px;
+            opacity: 0.4;
+        }
+
+        .empty-state p {
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        /* ═══════════════════════════════════════════════════════════════
+           RESPONSIVE
+           ═══════════════════════════════════════════════════════════════ */
+        @media (max-width: 1200px) {
+            .dashboard {
+                grid-template-columns: 1fr 1fr;
+                padding: 16px;
+            }
+            .cluster-list { grid-column: 1 / 3; grid-row: auto; }
+            .event-log { grid-column: 1 / 3; grid-row: auto; }
+            .fare-panel { grid-column: 1 / 2; grid-row: auto; }
+            .demand-panel { grid-column: 2 / 3; grid-row: auto; }
+            .controls { grid-column: 1 / 3; }
+        }
+
+        @media (max-width: 768px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+                gap: 12px;
+            }
+            .dashboard > * { grid-column: 1 / -1 !important; }
+            header { padding: 16px; flex-wrap: wrap; gap: 12px; }
+            .metric-value { font-size: 28px; }
+        }
+
+        /* ═══════════════════════════════════════════════════════════════
+           FLOWCHART PANEL  
+           ═══════════════════════════════════════════════════════════════ */
+        .flowchart-panel {
+            grid-column: 1 / 5;
+        }
+
+        .flow-diagram {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            padding: 16px 8px;
+            flex-wrap: wrap;
+        }
+
+        .flow-node {
+            padding: 8px 14px;
+            border-radius: var(--radius-sm);
+            font-size: 11px;
+            font-weight: 600;
+            text-align: center;
+            border: 1px solid var(--border);
+            background: var(--bg-secondary);
+            color: var(--text-secondary);
+            min-width: 80px;
+            transition: var(--transition);
+        }
+
+        .flow-node.active {
+            border-color: var(--accent-violet);
+            background: rgba(124, 58, 237, 0.1);
+            color: var(--accent-violet);
+            box-shadow: 0 0 12px var(--accent-violet-glow);
+        }
+
+        .flow-node.success {
+            border-color: var(--accent-emerald);
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--accent-emerald);
+        }
+
+        .flow-node.warning {
+            border-color: var(--accent-amber);
+            background: rgba(245, 158, 11, 0.1);
+            color: var(--accent-amber);
+        }
+
+        .flow-node.danger {
+            border-color: var(--accent-rose);
+            background: rgba(244, 63, 94, 0.1);
+            color: var(--accent-rose);
+        }
+
+        .flow-arrow {
+            color: var(--text-muted);
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+
+        .flow-branch {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .flow-label {
+            font-size: 9px;
+            color: var(--text-muted);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ═══════════════════════════════════════════════════════════════
+         HEADER
+         ═══════════════════════════════════════════════════════════════ -->
+    <header>
+        <div class="logo-section">
+            <div class="logo-icon">🚐</div>
+            <div class="logo-text">
+                <h1>Shuttle Orchestrator</h1>
+                <span>Live Command Center</span>
+            </div>
+        </div>
+        <div class="header-status">
+            <div class="status-badge">
+                <div class="status-dot"></div>
+                <span>System Online</span>
+            </div>
+            <div class="ws-status" id="wsStatus">WS: connecting...</div>
+        </div>
+    </header>
+
+    <!-- ═══════════════════════════════════════════════════════════════
+         DASHBOARD GRID
+         ═══════════════════════════════════════════════════════════════ -->
+    <div class="dashboard">
+
+        <!-- ── Metric Cards ─────────────────────────────────────────── -->
+        <div class="metric-card violet" id="metricClusters">
+            <div class="metric-label">Active Clusters</div>
+            <div class="metric-value" id="metricClustersVal">0</div>
+            <div class="metric-sub">forming & pinged</div>
+        </div>
+        <div class="metric-card emerald" id="metricPassengers">
+            <div class="metric-label">Passengers Pooled</div>
+            <div class="metric-value" id="metricPassengersVal">0</div>
+            <div class="metric-sub">waiting for dispatch</div>
+        </div>
+        <div class="metric-card amber" id="metricDispatches">
+            <div class="metric-label">Dispatches Today</div>
+            <div class="metric-value" id="metricDispatchesVal">0</div>
+            <div class="metric-sub">full + timer expiry</div>
+        </div>
+        <div class="metric-card rose" id="metricSoloPivots">
+            <div class="metric-label">Solo Pivots</div>
+            <div class="metric-value" id="metricSoloPivotsVal">0</div>
+            <div class="metric-sub">failed clusters</div>
+        </div>
+
+        <!-- ── Fail-Safe Flowchart ──────────────────────────────────── -->
+        <div class="panel flowchart-panel">
+            <div class="panel-header">
+                <div class="panel-title">
+                    <span class="icon">🔄</span> Fail-Safe Dispatch Flow
+                </div>
+            </div>
+            <div class="panel-body">
+                <div class="flow-diagram">
+                    <div class="flow-node active">📱 Request</div>
+                    <div class="flow-arrow">→</div>
+                    <div class="flow-branch">
+                        <div class="flow-label">Ghost Hour?</div>
+                        <div class="flow-node warning">🌙 Demand Check</div>
+                    </div>
+                    <div class="flow-arrow">→</div>
+                    <div class="flow-branch">
+                        <div class="flow-label">≥2 req/10min</div>
+                        <div class="flow-node active">🎯 Cluster Match</div>
+                    </div>
+                    <div class="flow-arrow">→</div>
+                    <div class="flow-branch">
+                        <div class="flow-label">500m radius</div>
+                        <div class="flow-node active">⏱️ Timer (300s)</div>
+                    </div>
+                    <div class="flow-arrow">→</div>
+                    <div class="flow-branch">
+                        <div class="flow-label">count=4</div>
+                        <div class="flow-node success">⚡ Immediate</div>
+                    </div>
+                    <div class="flow-arrow">|</div>
+                    <div class="flow-branch">
+                        <div class="flow-label">T=0, C&gt;1</div>
+                        <div class="flow-node success">✅ Dispatch</div>
+                    </div>
+                    <div class="flow-arrow">|</div>
+                    <div class="flow-branch">
+                        <div class="flow-label">T=0, C=1</div>
+                        <div class="flow-node danger">🔄 Solo Pivot</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── Controls ─────────────────────────────────────────────── -->
+        <div class="controls">
+            <button class="btn primary" onclick="triggerBurst(4)">
+                ⚡ Burst ×4 (Full Cluster)
+            </button>
+            <button class="btn success" onclick="triggerBurst(3)">
+                👥 Burst ×3
+            </button>
+            <button class="btn" onclick="triggerBurst(2)">
+                👤👤 Burst ×2
+            </button>
+            <button class="btn" onclick="triggerSolo()">
+                👤 Solo Request
+            </button>
+            <button class="btn danger" onclick="stopSim()">
+                ⏹ Stop Simulator
+            </button>
+            <button class="btn success" onclick="startSim()">
+                ▶ Start Simulator
+            </button>
+        </div>
+
+        <!-- ── Active Clusters Panel ────────────────────────────────── -->
+        <div class="panel cluster-list">
+            <div class="panel-header">
+                <div class="panel-title">
+                    <span class="icon">🎯</span> Active Clusters
+                </div>
+                <div class="panel-count" id="clusterCount">0</div>
+            </div>
+            <div class="panel-body" id="clusterList">
+                <div class="empty-state">
+                    <div class="icon">🚐</div>
+                    <p>No active clusters yet.<br>Simulator is generating traffic...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── Event Log ────────────────────────────────────────────── -->
+        <div class="panel event-log">
+            <div class="panel-header">
+                <div class="panel-title">
+                    <span class="icon">📋</span> Event Stream
+                </div>
+                <div class="panel-count" id="eventCount">0</div>
+            </div>
+            <div class="panel-body" id="eventList">
+                <div class="empty-state">
+                    <div class="icon">📡</div>
+                    <p>Waiting for events...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── Fare Matrix ──────────────────────────────────────────── -->
+        <div class="panel fare-panel">
+            <div class="panel-header">
+                <div class="panel-title">
+                    <span class="icon">💰</span> Fare Matrix
+                </div>
+            </div>
+            <div class="panel-body">
+                <div class="fare-matrix-row header">
+                    <span>Pool</span>
+                    <span>₹/Person</span>
+                    <span>Driver ₹</span>
+                    <span>Savings</span>
+                </div>
+                <div class="fare-matrix-row">
+                    <span class="fare-count">×4</span>
+                    <span class="fare-pp">₹20</span>
+                    <span class="fare-dt">₹80</span>
+                    <span class="fare-save">60%</span>
+                </div>
+                <div class="fare-matrix-row">
+                    <span class="fare-count">×3</span>
+                    <span class="fare-pp">₹25</span>
+                    <span class="fare-dt">₹75</span>
+                    <span class="fare-save">50%</span>
+                </div>
+                <div class="fare-matrix-row">
+                    <span class="fare-count">×2</span>
+                    <span class="fare-pp">₹35</span>
+                    <span class="fare-dt">₹70</span>
+                    <span class="fare-save">30%</span>
+                </div>
+                <div class="fare-matrix-row">
+                    <span class="fare-count">×1</span>
+                    <span class="fare-pp">₹50</span>
+                    <span class="fare-dt">₹50</span>
+                    <span class="fare-save">0%</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── Hub Demand ───────────────────────────────────────────── -->
+        <div class="panel demand-panel">
+            <div class="panel-header">
+                <div class="panel-title">
+                    <span class="icon">📊</span> Hub Demand
+                </div>
+            </div>
+            <div class="panel-body" id="demandList">
+                <div class="empty-state">
+                    <div class="icon">📡</div>
+                    <p>Awaiting demand data...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════════
+         JAVASCRIPT ENGINE
+         ═══════════════════════════════════════════════════════════════ -->
+    <script>
+        // ── WebSocket Connection ─────────────────────────────────────
+        let ws = null;
+        let reconnectAttempts = 0;
+        const MAX_RECONNECT = 10;
+
+        function connectWS() {
+            const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const url = `${proto}//${location.host}/ws/dashboard`;
+
+            ws = new WebSocket(url);
+
+            ws.onopen = () => {
+                document.getElementById('wsStatus').textContent = 'WS: connected ✓';
+                document.getElementById('wsStatus').style.color = '#10b981';
+                reconnectAttempts = 0;
+            };
+
+            ws.onmessage = (e) => {
+                try {
+                    const msg = JSON.parse(e.data);
+                    if (msg.event === 'SYSTEM_SNAPSHOT') {
+                        updateDashboard(msg.data);
+                    }
+                } catch (err) {
+                    console.error('WS parse error:', err);
+                }
+            };
+
+            ws.onclose = () => {
+                document.getElementById('wsStatus').textContent = 'WS: disconnected ✕';
+                document.getElementById('wsStatus').style.color = '#f43f5e';
+                if (reconnectAttempts < MAX_RECONNECT) {
+                    reconnectAttempts++;
+                    setTimeout(connectWS, 2000 * reconnectAttempts);
+                }
+            };
+
+            ws.onerror = () => {
+                ws.close();
+            };
+        }
+
+        // ── Dashboard Update ─────────────────────────────────────────
+        function updateDashboard(data) {
+            // Metrics
+            animateValue('metricClustersVal', data.active_clusters || 0);
+            animateValue('metricPassengersVal', data.total_passengers || 0);
+            animateValue('metricDispatchesVal', data.dispatched_today || 0);
+            animateValue('metricSoloPivotsVal', data.solo_pivots || 0);
+
+            // Clusters
+            renderClusters(data.clusters || []);
+
+            // Events
+            renderEvents(data.recent_events || []);
+
+            // Demand
+            renderDemand(data.hub_demand || {});
+        }
+
+        function animateValue(id, newVal) {
+            const el = document.getElementById(id);
+            const current = parseInt(el.textContent) || 0;
+            if (current !== newVal) {
+                el.textContent = newVal;
+                el.style.transform = 'scale(1.15)';
+                setTimeout(() => el.style.transition = '0.3s ease', 0);
+                setTimeout(() => el.style.transform = 'scale(1)', 200);
+            }
+        }
+
+        // ── Render Clusters ──────────────────────────────────────────
+        function renderClusters(clusters) {
+            const container = document.getElementById('clusterList');
+            const countEl = document.getElementById('clusterCount');
+
+            const active = clusters.filter(c =>
+                ['FORMING', 'DRIVER_PINGED', 'DISPATCHING'].includes(c.status)
+            );
+
+            countEl.textContent = active.length;
+
+            if (clusters.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="icon">🚐</div>
+                        <p>No active clusters yet.<br>Simulator is generating traffic...</p>
+                    </div>`;
+                return;
+            }
+
+            // Sort: active first, then by headcount descending
+            const sorted = [...clusters].sort((a, b) => {
+                const statusOrder = { FORMING: 0, DRIVER_PINGED: 1, DISPATCHING: 2, IN_TRANSIT: 3, COMPLETE: 4, SOLO_PIVOT: 5, EXPIRED: 6 };
+                const sA = statusOrder[a.status] ?? 99;
+                const sB = statusOrder[b.status] ?? 99;
+                if (sA !== sB) return sA - sB;
+                return b.headcount - a.headcount;
+            });
+
+            container.innerHTML = sorted.slice(0, 20).map(c => {
+                const remaining = c.timer?.remaining_seconds ?? 0;
+                const timerPct = (remaining / 300) * 100;
+                const phase = c.timer?.phase || 'ACCUMULATION';
+                const timerClass = phase === 'DRIVER_PREP' ? 'driver-prep' : 'accumulation';
+
+                const gaugeDots = [0, 1, 2, 3].map(i =>
+                    `<div class="gauge-dot ${i < c.headcount ? 'filled' : ''}"></div>`
+                ).join('');
+
+                return `
+                    <div class="cluster-card">
+                        <div class="cluster-top">
+                            <span class="cluster-id">${c.cluster_id}</span>
+                            <span class="cluster-status ${c.status}">${c.status.replace('_', ' ')}</span>
+                        </div>
+                        <div class="cluster-mid">
+                            <div class="cluster-stat">
+                                <div class="cluster-stat-label">Headcount</div>
+                                <div class="cluster-stat-value" style="color: var(--accent-violet)">
+                                    ${c.headcount}/${c.max_capacity}
+                                </div>
+                                <div class="headcount-gauge">${gaugeDots}</div>
+                            </div>
+                            <div class="cluster-stat">
+                                <div class="cluster-stat-label">Timer</div>
+                                <div class="cluster-stat-value" style="color: ${remaining <= 60 ? 'var(--accent-amber)' : 'var(--text-primary)'}">
+                                    ${formatTime(remaining)}
+                                </div>
+                            </div>
+                            <div class="cluster-stat">
+                                <div class="cluster-stat-label">Hub</div>
+                                <div class="cluster-stat-value" style="font-size: 11px; color: var(--text-secondary)">
+                                    ${(c.hub_id || '').replace('HUB_', '')}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="timer-bar-container">
+                            <div class="timer-bar ${timerClass}" style="width: ${timerPct}%"></div>
+                        </div>
+                        ${c.fare ? `
+                            <div class="fare-row">
+                                <span class="fare-person">₹<strong>${c.fare.per_person}</strong>/person</span>
+                                <span class="savings-badge">${c.fare.savings_vs_solo} saved</span>
+                                <span class="fare-driver">Driver: ₹<strong>${c.fare.driver_total}</strong></span>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function formatTime(secs) {
+            if (secs <= 0) return '0:00';
+            const m = Math.floor(secs / 60);
+            const s = secs % 60;
+            return `${m}:${s.toString().padStart(2, '0')}`;
+        }
+
+        // ── Render Events ────────────────────────────────────────────
+        const EVENT_CONFIG = {
+            NEW_CLUSTER:      { icon: '🆕', cls: 'new',      label: 'New Cluster' },
+            JOINED_CLUSTER:   { icon: '➕', cls: 'join',     label: 'Joined Cluster' },
+            DISPATCH_FULL:    { icon: '⚡', cls: 'dispatch', label: 'Full Dispatch' },
+            DISPATCH_TIMER:   { icon: '✅', cls: 'dispatch', label: 'Timer Dispatch' },
+            SOLO_PIVOT:       { icon: '🔄', cls: 'solo',     label: 'Solo Pivot' },
+            SOLO_GHOST_HOUR:  { icon: '🌙', cls: 'solo',     label: 'Ghost Hour Solo' },
+            DRIVER_PINGED:    { icon: '📡', cls: 'ping',     label: 'Driver Pinged' },
+        };
+
+        function renderEvents(events) {
+            const container = document.getElementById('eventList');
+            const countEl = document.getElementById('eventCount');
+            countEl.textContent = events.length;
+
+            if (events.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="icon">📡</div>
+                        <p>Waiting for events...</p>
+                    </div>`;
+                return;
+            }
+
+            container.innerHTML = [...events].reverse().map(e => {
+                const cfg = EVENT_CONFIG[e.event] || { icon: '📌', cls: 'new', label: e.event };
+                const time = new Date(e.timestamp).toLocaleTimeString();
+
+                return `
+                    <div class="event-item">
+                        <div class="event-icon ${cfg.cls}">${cfg.icon}</div>
+                        <div class="event-content">
+                            <div class="event-text">
+                                <strong>${cfg.label}</strong> —
+                                ${e.cluster_id || ''} ·
+                                ${e.headcount} pax ·
+                                ₹${e.fare_amount}
+                            </div>
+                            <div class="event-time">${time}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ── Render Demand ────────────────────────────────────────────
+        const HUB_NAMES = {
+            HUB_CENTRAL: 'Chennai Central Station',
+            HUB_AIRPORT: 'Chennai Airport',
+        };
+
+        function renderDemand(hubDemand) {
+            const container = document.getElementById('demandList');
+            const entries = Object.entries(hubDemand);
+
+            if (entries.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="icon">📊</div>
+                        <p>Awaiting demand data...</p>
+                    </div>`;
+                return;
+            }
+
+            container.innerHTML = entries.map(([hubId, count]) => {
+                const isPooling = count >= 2;
+                return `
+                    <div class="demand-hub">
+                        <div>
+                            <div class="hub-name">${HUB_NAMES[hubId] || hubId}</div>
+                            <div class="hub-mode ${isPooling ? 'pooling' : 'solo'}">
+                                ${isPooling ? '🟢 Pooling Active' : '🌙 Ghost Hour — Solo Mode'}
+                            </div>
+                        </div>
+                        <div style="text-align: right;">
+                            <div class="hub-count" style="color: ${isPooling ? 'var(--accent-emerald)' : 'var(--accent-rose)'}">
+                                ${count}
+                            </div>
+                            <div style="font-size: 10px; color: var(--text-muted);">req/10min</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ── Simulator Controls ───────────────────────────────────────
+        async function triggerBurst(count) {
+            try {
+                const res = await fetch(`/api/v1/simulator/burst?count=${count}`, { method: 'POST' });
+                const data = await res.json();
+                console.log('Burst triggered:', data);
+            } catch (err) {
+                console.error('Burst failed:', err);
+            }
+        }
+
+        async function triggerSolo() {
+            try {
+                const res = await fetch('/api/v1/simulator/solo', { method: 'POST' });
+                const data = await res.json();
+                console.log('Solo triggered:', data);
+            } catch (err) {
+                console.error('Solo failed:', err);
+            }
+        }
+
+        async function stopSim() {
+            try {
+                await fetch('/api/v1/simulator/stop', { method: 'POST' });
+                console.log('Simulator stopped');
+            } catch (err) {
+                console.error('Stop failed:', err);
+            }
+        }
+
+        async function startSim() {
+            try {
+                await fetch('/api/v1/simulator/start', { method: 'POST' });
+                console.log('Simulator started');
+            } catch (err) {
+                console.error('Start failed:', err);
+            }
+        }
+
+        // ── Initialize ──────────────────────────────────────────────
+        connectWS();
+    </script>
+</body>
+</html>
